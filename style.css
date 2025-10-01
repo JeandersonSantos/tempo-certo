@@ -1,0 +1,264 @@
+/* Timer Display */
+.timer-display {
+    font-size: 5rem;
+    min-height: 100px;
+}
+
+/* History Cards */
+.history-card {
+    transition: all 0.3s ease;
+}
+
+.history-card:hover {
+    transform: translateX(5px);
+    background-color: #f3f4f6 !important;
+}
+
+.dark .history-card:hover {
+    background-color: #1f2937 !important;
+}
+
+/* Timer States */
+.active-timer {
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5);
+}
+
+/* Navigation Tabs */
+.active-tab {
+    border-bottom: 3px solid #3b82f6;
+    font-weight: 600;
+}
+
+/* Mode Selectors */
+.mode-selector {
+    transition: all 0.2s ease;
+}
+
+.mode-selector:hover {
+    transform: scale(1.05);
+}
+
+.selected-mode {
+    background-color: #3b82f6 !important;
+    color: white !important;
+}
+
+.dark .selected-mode {
+    background-color: #2563eb !important;
+}
+
+/* Modals */
+.modal {
+    transition: opacity 0.3s ease;
+}
+
+.modal-content {
+    transform: translateY(20px);
+    transition: transform 0.3s ease;
+}
+
+.modal.show {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.modal.show .modal-content {
+    transform: translateY(0);
+}
+
+/* Form Elements - Inputs, Selects, Date Fields */
+input[type="text"], 
+input[type="number"], 
+input[type="date"], 
+select,
+#custom-time,
+#subject-input,
+#start-date-filter,
+#end-date-filter,
+#mode-filter {
+    background-color: white !important;
+    color: black !important;
+    border: 1px solid #d1d5db !important;
+}
+
+.dark input[type="text"], 
+.dark input[type="number"], 
+.dark input[type="date"], 
+.dark select,
+.dark #custom-time,
+.dark #subject-input,
+.dark #start-date-filter,
+.dark #end-date-filter,
+.dark #mode-filter {
+    background-color: #374151 !important;
+    color: white !important;
+    border: 1px solid #4b5563 !important;
+}
+
+/* Focus states for inputs */
+input[type="text"]:focus, 
+input[type="number"]:focus, 
+input[type="date"]:focus, 
+select:focus {
+    box-shadow: 0 0 0 2px #3b82f6 !important;
+    border-color: #3b82f6 !important;
+    outline: none !important;
+}
+
+/* Buttons */
+.btn {
+    transition: all 0.3s ease;
+}
+
+.btn:hover {
+    transform: scale(1.05);
+}
+
+/* Background Indicator */
+.background-indicator {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    background: rgba(59, 130, 246, 0.9);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    z-index: 1000;
+    display: none;
+}
+
+/* Filter Container */
+.filter-container {
+    transition: all 0.3s ease;
+}
+
+.filter-container.expanded {
+    max-height: 300px; /* Aumentado de 200px para 300px */
+    opacity: 1;
+}
+
+.filter-container.collapsed {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+}
+
+/* Responsivo para filtros */
+@media (max-width: 768px) {
+    .filter-container.expanded {
+        max-height: 450px; /* Mais altura no mobile para acomodar layout em coluna */
+    }
+    
+    /* Header do histórico em coluna para tablets também */
+    .history-header {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 0.75rem;
+    }
+    
+    .history-buttons {
+        width: 100%;
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 640px) {
+    .filter-container.expanded {
+        max-height: 500px; /* Ainda mais altura em telas muito pequenas */
+    }
+    
+    /* Melhorar espaçamento dos botões de filtro no mobile */
+    .filter-buttons {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .filter-buttons button {
+        width: 100%;
+        justify-content: center;
+    }
+    
+    /* Header do histórico em coluna no mobile */
+    .history-header {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 1rem;
+    }
+    
+    .history-buttons {
+        width: 100%;
+        justify-content: space-between;
+    }
+}
+
+/* Labels */
+label {
+    color: #374151;
+}
+
+.dark label {
+    color: #d1d5db;
+}
+
+/* Theme Toggle Button */
+#toggle-theme {
+    transition: all 0.3s ease;
+}
+
+#toggle-theme:hover {
+    transform: scale(1.1);
+}
+
+/* Statistics Cards */
+.bg-blue-50 {
+    transition: all 0.3s ease;
+}
+
+.dark .bg-blue-50 {
+    background-color: rgba(59, 130, 246, 0.1) !important;
+}
+
+.dark .bg-purple-50 {
+    background-color: rgba(147, 51, 234, 0.1) !important;
+}
+
+.dark .bg-indigo-50 {
+    background-color: rgba(99, 102, 241, 0.1) !important;
+}
+
+.dark .bg-yellow-50 {
+    background-color: rgba(245, 158, 11, 0.1) !important;
+}
+
+.dark .bg-green-50 {
+    background-color: rgba(34, 197, 94, 0.1) !important;
+}
+
+/* Filter buttons styling */
+#toggle-filter,
+#apply-filter,
+#reset-filter,
+#all-period,
+#clear-history {
+    transition: all 0.3s ease;
+}
+
+#toggle-filter:hover,
+#apply-filter:hover,
+#reset-filter:hover,
+#all-period:hover,
+#clear-history:hover {
+    transform: translateY(-1px);
+}
+
+/* Dark mode adjustments for filter buttons */
+.dark #toggle-filter {
+    background-color: #374151;
+    color: #d1d5db;
+}
+
+.dark #reset-filter {
+    background-color: #4b5563;
+    color: #d1d5db;
+}
