@@ -208,7 +208,7 @@
                 >
                   <i class="fas fa-coffee mr-2"></i> Pausa Curta (5 min)
                 </button>
-                <button
+                <button,0,0,00000000000000000000000000000000 
                   data-mode="long-break"
                   data-time="15"
                   class="mode-selector p-3 rounded-lg bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-200"
@@ -249,6 +249,13 @@
                     class="btn bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition-all duration-300"
                   >
                     <i class="fas fa-clock"></i> Definir
+                  </button>
+                  <button
+                    id="toggle-sound-btn"
+                    class="btn bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg transition-all duration-300"
+                    title="Som ligado"
+                  >
+                    <i class="fas fa-volume-up"></i>
                   </button>
                 </div>
               </div>
@@ -628,6 +635,8 @@
       let pausedTime = 0;
       let activeSession = null;
       let notificationAudio = new Audio("timer-beep.mp3");
+      let isSoundEnabled =
+        JSON.parse(localStorage.getItem("soundEnabled")) ?? true;
       let filteredHistory = [];
       let currentFilter = {
         startDate: null,
@@ -643,6 +652,7 @@
       const pauseBtn = document.getElementById("pause-btn");
       const resetBtn = document.getElementById("reset-btn");
       const setBtn = document.getElementById("set-time-btn");
+      const toggleSoundBtn = document.getElementById("toggle-sound-btn");
       const customTimeInput = document.getElementById("custom-time");
       const subjectInput = document.getElementById("subject-input");
       const historyList = document.getElementById("history-list");
@@ -783,6 +793,9 @@
           // Por padrão, fica na aba timer
           switchTab("timer");
         }
+
+        // Inicializa o botão de som
+        updateSoundButton();
       }
 
       // Salva estado no localStorage
@@ -1028,8 +1041,10 @@
         modalTitle.textContent = `${mode} Concluído!`;
         modalMessage.textContent = `Tempo de ${mode.toLowerCase()} finalizado com sucesso!`;
 
-        // Toca o som
-        notificationAudio.play();
+        // Toca o som apenas se estiver habilitado
+        if (isSoundEnabled) {
+          notificationAudio.play();
+        }
 
         // Mostra o modal
         modal.classList.add("show");
@@ -1374,6 +1389,29 @@
         }
       }
 
+      // Alterna o estado do som
+      function toggleSound() {
+        isSoundEnabled = !isSoundEnabled;
+        localStorage.setItem("soundEnabled", JSON.stringify(isSoundEnabled));
+        updateSoundButton();
+      }
+
+      // Atualiza a aparência do botão de som
+      function updateSoundButton() {
+        const icon = toggleSoundBtn.querySelector("i");
+        if (isSoundEnabled) {
+          toggleSoundBtn.className =
+            "btn bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg transition-all duration-300";
+          toggleSoundBtn.title = "Som ligado";
+          icon.className = "fas fa-volume-up";
+        } else {
+          toggleSoundBtn.className =
+            "btn bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition-all duration-300";
+          toggleSoundBtn.title = "Som desligado";
+          icon.className = "fas fa-volume-mute";
+        }
+      }
+
       // Alterna visibilidade dos filtros
       function toggleFilters() {
         filterContainer.classList.toggle("collapsed");
@@ -1391,6 +1429,7 @@
       });
       resetBtn.addEventListener("click", resetTimer);
       setBtn.addEventListener("click", setCustomTime);
+      toggleSoundBtn.addEventListener("click", toggleSound);
       exportBtn.addEventListener("click", exportToCSV);
 
       // Só adiciona o listener se o botão existir
