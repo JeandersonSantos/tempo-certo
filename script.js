@@ -125,6 +125,23 @@ function setupEventListeners() {
   // Event Listeners principais
   startBtn.addEventListener("click", () => window.timerModule.startTimer());
 
+  // Controle do select do cronômetro livre
+  modeButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const isFreeMode = button.dataset.mode === "free";
+      const selectContainer = document.getElementById("free-select-container");
+
+      // Mostra ou oculta o select com base no modo
+      if (isFreeMode) {
+        selectContainer.style.display = "block";
+        document.getElementById("free-mode-select").focus();
+      } else {
+        selectContainer.style.display = "none";
+        document.getElementById("free-mode-select").value = "";
+      }
+    });
+  });
+
   pauseBtn.addEventListener("click", () => {
     if (window.isPaused) {
       window.timerModule.resumeMainTimer();

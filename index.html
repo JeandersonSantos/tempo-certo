@@ -215,6 +215,33 @@
                 >
                   <i class="fas fa-couch mr-2"></i> Pausa Longa (15 min)
                 </button>
+                <!-- Cronômetro livre: botão único + select ao lado -->
+                <div class="grid grid-cols-2 gap-2 col-span-2">
+                  <button
+                    data-mode="free"
+                    data-time="0"
+                    class="mode-selector p-3 rounded-lg bg-blue-100 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-200 w-full"
+                    id="free-mode-btn"
+                  >
+                    <i class="fas fa-stopwatch mr-2"></i> Cronômetro Livre
+                  </button>
+                  <div
+                    class="relative"
+                    id="free-select-container"
+                    style="display: none"
+                  >
+                    <select
+                      id="free-mode-select"
+                      class="px-3 py-2 h-12 border rounded-lg bg-white dark:bg-gray-700 text-black dark:text-white border-gray-300 dark:border-gray-600 w-full"
+                      onchange="this.classList.remove('ring-2', 'ring-red-500')"
+                    >
+                      <option value="" selected>Selecione o modo</option>
+                      <option value="study">Estudo</option>
+                      <option value="questions">Questões</option>
+                      <option value="pause">Pausas</option>
+                    </select>
+                  </div>
+                </div>
               </div>
 
               <!-- Personalização -->
@@ -230,33 +257,59 @@
                   placeholder="Ex: Matemática"
                 />
               </div>
-
               <div class="mb-6">
                 <label
                   class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300"
-                  >Personalizar tempo (minutos):</label
+                  >Assunto:</label
                 >
-                <div class="flex items-center gap-2">
-                  <input
-                    type="number"
-                    id="custom-time"
-                    class="w-20 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-black dark:text-white"
-                    min="1"
-                    value="60"
-                  />
-                  <button
-                    id="set-time-btn"
-                    class="btn bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition-all duration-300"
+                <input
+                  type="text"
+                  id="topic-input"
+                  class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-black dark:text-white"
+                  placeholder="Ex: Geometria"
+                />
+              </div>
+              <!-- Wrapper responsivo: lado a lado em screens >= sm, empilhado em mobile -->
+              <div
+                id="custom-controls-wrapper"
+                class="mb-6 flex flex-col sm:flex-row sm:items-center gap-4"
+              >
+                <div class="flex-1">
+                  <label
+                    class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300"
+                    >Personalizar tempo (minutos):</label
                   >
-                    <i class="fas fa-clock"></i> Definir
-                  </button>
-                  <button
-                    id="toggle-sound-btn"
-                    class="btn bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg transition-all duration-300"
-                    title="Som ligado"
+                  <div class="flex items-center gap-2">
+                    <input
+                      type="number"
+                      id="custom-time"
+                      class="w-20 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-black dark:text-white"
+                      min="1"
+                      value="60"
+                    />
+                    <button
+                      id="set-time-btn"
+                      class="btn bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition-all duration-300"
+                    >
+                      <i class="fas fa-clock"></i> Definir
+                    </button>
+                  </div>
+                </div>
+
+                <div class="flex-1">
+                  <label
+                    class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300"
+                    >Alarme:</label
                   >
-                    <i class="fas fa-volume-up"></i>
-                  </button>
+                  <div class="flex items-center gap-2">
+                    <button
+                      id="toggle-sound-btn"
+                      class="btn bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg transition-all duration-300"
+                      title="Som ligado"
+                    >
+                      <i class="fas fa-volume-up"></i>
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -274,6 +327,13 @@
                   style="display: none"
                 >
                   <i class="fas fa-pause"></i> Pausar
+                </button>
+                <button
+                  id="finalize-btn"
+                  class="btn bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg transition-all duration-300"
+                  style="display: none"
+                >
+                  <i class="fas fa-flag-checkered"></i> Finalizar
                 </button>
                 <button
                   id="reset-btn"
@@ -624,6 +684,7 @@
       // Variáveis de estado
       let timerWorker;
       let currentTime = 0;
+      let remainingTime = 0;
       let isRunning = false;
       let isPaused = false;
       let subjectName = "";
@@ -634,9 +695,16 @@
       let elapsedBeforePause = 0;
       let pausedTime = 0;
       let activeSession = null;
-      let notificationAudio = new Audio("timer-beep.mp3");
+      let notificationAudio = new Audio("startup-sound-variation.mp3");
+      // Pré-carrega o áudio e configura para permitir reprodução
+      notificationAudio.preload = "auto";
+      notificationAudio.load();
       let isSoundEnabled =
         JSON.parse(localStorage.getItem("soundEnabled")) ?? true;
+      // Free mode (count-up) state
+      let isFreeMode = false;
+      let freeElapsed = 0; // seconds
+      let freeInterval = null;
       let filteredHistory = [];
       let currentFilter = {
         startDate: null,
@@ -655,6 +723,8 @@
       const toggleSoundBtn = document.getElementById("toggle-sound-btn");
       const customTimeInput = document.getElementById("custom-time");
       const subjectInput = document.getElementById("subject-input");
+      const topicInput = document.getElementById("topic-input");
+      const finalizeBtn = document.getElementById("finalize-btn");
       const historyList = document.getElementById("history-list");
       const totalStudy = document.getElementById("total-study");
       const totalQuestions = document.getElementById("total-questions");
@@ -702,6 +772,24 @@
       let totalBreakSeconds =
         parseInt(localStorage.getItem("totalBreakSeconds")) || 0;
 
+      // Função para mostrar/ocultar o select do modo livre
+      function toggleFreeSelect(show) {
+        const container = document.getElementById("free-select-container");
+        container.style.display = show ? "block" : "none";
+      }
+
+      // Função para habilitar/desabilitar botões de modo
+      function toggleModeButtons(disabled) {
+        document.querySelectorAll(".mode-selector").forEach((button) => {
+          button.disabled = disabled;
+          if (disabled) {
+            button.classList.add("opacity-50", "cursor-not-allowed");
+          } else {
+            button.classList.remove("opacity-50", "cursor-not-allowed");
+          }
+        });
+      }
+
       // Inicializa o Web Worker
       function initWorker() {
         const workerScript =
@@ -743,6 +831,16 @@
           subjectName = savedState.subjectName || "";
           elapsedBeforePause = savedState.elapsedBeforePause || 0;
           pausedTime = savedState.pausedTime || 0;
+
+          // Restaurar disciplina salva
+          if (savedState.subjectInput && subjectInput) {
+            subjectInput.value = savedState.subjectInput;
+          }
+
+          // Restaurar assunto salvo
+          if (savedState.topicName && topicInput) {
+            topicInput.value = savedState.topicName;
+          }
 
           if (currentMode) {
             const selectedBtn = document.querySelector(
@@ -808,6 +906,8 @@
           isRunning,
           isPaused,
           subjectName,
+          subjectInput: subjectInput ? subjectInput.value.trim() : "",
+          topicName: topicInput ? topicInput.value.trim() : "",
           elapsedBeforePause,
           pausedTime,
         };
@@ -873,8 +973,9 @@
             if (sessionDateOnly > endDateOnly) return false;
           }
 
-          // Filtro por modo
-          if (selectedMode !== "all" && session.type !== selectedMode)
+          // Filtro por modo (se recordedType estiver presente, usa ele)
+          const sessionTypeForFilter = session.recordedType || session.type;
+          if (selectedMode !== "all" && sessionTypeForFilter !== selectedMode)
             return false;
 
           return true;
@@ -886,6 +987,15 @@
 
       // Atualiza o display do timer
       function updateDisplay() {
+        if (isFreeMode) {
+          const mins = Math.floor(freeElapsed / 60)
+            .toString()
+            .padStart(2, "0");
+          const secs = (freeElapsed % 60).toString().padStart(2, "0");
+          timerDisplay.textContent = `${mins}:${secs}`;
+          return;
+        }
+
         const mins = Math.floor(remainingTime / 60)
           .toString()
           .padStart(2, "0");
@@ -897,37 +1007,108 @@
       function startTimer() {
         if (isRunning) return;
 
+        // Verifica se um modo foi selecionado
+        if (!currentMode) {
+          alert("Por favor, selecione um modo antes de iniciar!");
+          return;
+        }
+
         subjectName = subjectInput.value.trim() || "Sem disciplina";
+        const topicName = topicInput ? topicInput.value.trim() || "" : "";
+
+        // Desabilita os botões de modo quando iniciar
+        toggleModeButtons(true);
+
+        // Detect free modes. Support unified 'free' mode (with select) as well
+        // or legacy 'free-study'/'free-pause'.
+        isFreeMode =
+          currentMode === "free" ||
+          currentMode === "free-study" ||
+          currentMode === "free-pause" ||
+          (typeof currentMode === "string" && currentMode.startsWith("free-"));
+
+        // If unified free is selected, require the sub-mode from select
+        let freeSubMode = null;
+        if (currentMode === "free") {
+          const sel = document.getElementById("free-mode-select");
+          freeSubMode = sel ? sel.value : "";
+          if (!freeSubMode) {
+            toggleModeButtons(false); // Reabilita os botões se houver erro
+            alert("Por favor, selecione o tipo de atividade no menu suspenso!");
+            sel.classList.add("ring-2", "ring-red-500");
+            sel.focus();
+            return;
+          }
+          // Set the activeSession type to free-<submode> so recordings keep origin
+          if (activeSession) {
+            activeSession.type = `free-${freeSubMode}`;
+          } else {
+            // ensure we'll create activeSession with the proper type below
+          }
+        }
+
+        if (isFreeMode) {
+          // Start count-up
+          freeElapsed = 0;
+          if (freeInterval) clearInterval(freeInterval);
+          console.log("Iniciando cronômetro livre..."); // DEBUG
+          freeInterval = setInterval(() => {
+            freeElapsed++;
+            console.log("Tempo:", freeElapsed); // DEBUG
+            updateDisplay();
+          }, 1000);
+          isRunning = true;
+        }
+        // Button visibility when starting
+        if (isFreeMode) {
+          pauseBtn.style.display = "none";
+          finalizeBtn.style.display = "inline-block";
+        } else {
+          pauseBtn.style.display = "inline-block";
+          finalizeBtn.style.display = "none";
+        }
         isRunning = true;
         isPaused = false;
         startBtn.style.display = "none";
-        pauseBtn.style.display = "inline-block";
-        pauseBtn.innerHTML = '<i class="fas fa-pause"></i> Pausar';
+        if (!isFreeMode) {
+          pauseBtn.style.display = "inline-block";
+          pauseBtn.innerHTML = '<i class="fas fa-pause"></i> Pausar';
+        }
         backgroundIndicator.style.display = "block";
 
-        if (!sessionStartTime) {
-          sessionStartTime = new Date();
-          activeSession = {
-            id: Date.now(),
-            type: currentMode,
-            mode: currentModeName,
-            subject: subjectName,
-            date: sessionStartTime.toLocaleDateString("pt-BR"),
-            timeStarted: sessionStartTime.toLocaleTimeString("pt-BR", {
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
-            timeEnded: "",
-            duration: 0,
-            time: 0,
-          };
-        }
+        // Sempre cria uma nova sessão quando iniciar
+        sessionStartTime = new Date();
+        // Determine stored type: if unified free, use free-<submode>
+        const storedType =
+          currentMode === "free" ? `free-${freeSubMode}` : currentMode;
 
-        // Inicia o worker
-        timerWorker.postMessage({
-          type: "START",
-          remainingTime: remainingTime,
-        });
+        activeSession = {
+          id: Date.now(),
+          type: storedType,
+          mode: currentModeName,
+          subject: subjectName,
+          topic: topicName,
+          date: sessionStartTime.toLocaleDateString("pt-BR"),
+          timeStarted: sessionStartTime.toLocaleTimeString("pt-BR", {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+          timeEnded: "",
+          duration: 0,
+          time: 0,
+        };
+
+        // Ensure worker exists and remainingTime is set for non-free modes
+        if (!isFreeMode) {
+          if (!timerWorker) initWorker();
+          // sync remainingTime from currentTime if needed
+          if (!remainingTime || remainingTime === 0)
+            remainingTime = currentTime;
+          timerWorker.postMessage({
+            type: "START",
+            remainingTime: remainingTime,
+          });
+        }
 
         saveState();
       }
@@ -936,15 +1117,23 @@
       function pauseTimer() {
         if (!isRunning) return;
 
-        timerWorker.postMessage({ type: "PAUSE" });
+        if (isFreeMode) {
+          // stop free counter
+          if (freeInterval) {
+            clearInterval(freeInterval);
+            freeInterval = null;
+          }
+        } else {
+          timerWorker.postMessage({ type: "PAUSE" });
+          // Salva o tempo decorrido antes da pausa
+          elapsedBeforePause = currentTime - remainingTime;
+        }
+
         isRunning = false;
         isPaused = true;
         pauseBtn.innerHTML = '<i class="fas fa-play"></i> Retomar';
         pauseStartTime = new Date();
         backgroundIndicator.style.display = "none";
-
-        // Salva o tempo decorrido antes da pausa
-        elapsedBeforePause = currentTime - remainingTime;
 
         saveState();
       }
@@ -963,6 +1152,7 @@
             type: "pause",
             mode: "Pausa",
             subject: subjectName,
+            topic: topicInput ? topicInput.value.trim() || "" : "",
             date: pauseStartTime.toLocaleDateString("pt-BR"),
             timeStarted: pauseStartTime.toLocaleTimeString("pt-BR", {
               hour: "2-digit",
@@ -992,20 +1182,60 @@
         pauseBtn.innerHTML = '<i class="fas fa-pause"></i> Pausar';
         backgroundIndicator.style.display = "block";
 
-        timerWorker.postMessage({ type: "RESUME" });
+        // If in free mode, resume free counter, else resume worker
+        if (isFreeMode) {
+          if (!freeInterval) {
+            freeInterval = setInterval(() => {
+              freeElapsed++;
+              updateDisplay();
+            }, 1000);
+          }
+        } else {
+          timerWorker.postMessage({ type: "RESUME" });
+        }
 
         saveState();
+      }
+
+      // Controle do select do modo livre e botões
+      function toggleFreeSelect(show) {
+        const container = document.getElementById("free-select-container");
+        if (container) {
+          container.style.display = show ? "block" : "none";
+        }
+      }
+
+      // Função para habilitar/desabilitar botões de modo
+      function toggleModeButtons(disabled) {
+        document.querySelectorAll(".mode-selector").forEach((button) => {
+          button.disabled = disabled;
+          if (disabled) {
+            button.classList.add("opacity-50", "cursor-not-allowed");
+          } else {
+            button.classList.remove("opacity-50", "cursor-not-allowed");
+          }
+        });
       }
 
       // Finaliza a sessão
       function finishSession() {
         isRunning = false;
         isPaused = false;
+        toggleModeButtons(false); // Habilita os botões novamente
         backgroundIndicator.style.display = "none";
 
         // Registrar sessão
         const endTime = new Date();
-        const sessionDuration = currentTime - remainingTime;
+        let sessionDuration = currentTime - remainingTime;
+
+        // If free mode, use freeElapsed
+        if (isFreeMode) {
+          if (freeInterval) {
+            clearInterval(freeInterval);
+            freeInterval = null;
+          }
+          sessionDuration = freeElapsed;
+        }
 
         if (activeSession) {
           activeSession.timeEnded = endTime.toLocaleTimeString("pt-BR", {
@@ -1015,13 +1245,24 @@
           activeSession.duration = formatTime(sessionDuration);
           activeSession.time = sessionDuration;
 
+          // If free modes map their type to study/questions/pause for totals
+          let recordedType = activeSession.type;
+          if (activeSession.type === "free-study") recordedType = "study";
+          if (activeSession.type === "free-pause") recordedType = "pause";
+          if (activeSession.type === "free-questions")
+            recordedType = "questions";
+
+          activeSession.recordedType = recordedType;
+
           sessionHistory.push(activeSession);
 
           // Atualizar totais
-          if (currentMode === "study") {
+          if (recordedType === "study") {
             totalStudySeconds += sessionDuration;
-          } else if (currentMode === "questions") {
+          } else if (recordedType === "questions") {
             totalQuestionsSeconds += sessionDuration;
+          } else if (recordedType === "pause") {
+            totalBreakSeconds += sessionDuration;
           }
 
           applyDateFilter();
@@ -1037,13 +1278,25 @@
       }
 
       // Mostra modal de conclusão
-      function showCompletionModal(mode) {
+      function showCompletionModal(mode, playSound = true) {
         modalTitle.textContent = `${mode} Concluído!`;
         modalMessage.textContent = `Tempo de ${mode.toLowerCase()} finalizado com sucesso!`;
 
-        // Toca o som apenas se estiver habilitado
-        if (isSoundEnabled) {
-          notificationAudio.play();
+        // Toca o som apenas se estiver habilitado e playSound for true
+        console.log("Som habilitado?", isSoundEnabled); // DEBUG
+        if (isSoundEnabled && playSound) {
+          // Reseta o áudio para o início antes de tocar
+          notificationAudio.currentTime = 0;
+          console.log("Tentando tocar o som..."); // DEBUG
+          notificationAudio.play().catch((error) => {
+            console.error("Erro ao tocar o som:", error);
+            // Se falhar, tenta tocar novamente após um pequeno delay
+            setTimeout(() => {
+              notificationAudio
+                .play()
+                .catch((e) => console.error("Falha ao tocar áudio:", e));
+            }, 100);
+          });
         }
 
         // Mostra o modal
@@ -1087,14 +1340,29 @@
           newTime: currentTime,
         });
 
+        // Habilita os botões de modo quando resetar
+        toggleModeButtons(false);
+
+        // If we were in free mode, clear the interval
+        if (freeInterval) {
+          clearInterval(freeInterval);
+          freeInterval = null;
+        }
+        isFreeMode = false;
+        freeElapsed = 0;
+
+        // Oculta o select do modo livre ao resetar
+        toggleFreeSelect(false);
+
         isRunning = false;
         isPaused = false;
         startBtn.style.display = "inline-block";
         pauseBtn.style.display = "none";
+        finalizeBtn.style.display = "none"; // Garante que o botão Finalizar fique oculto
         elapsedBeforePause = 0;
         pausedTime = 0;
-        sessionStartTime = null;
-        activeSession = null;
+        sessionStartTime = null; // Isso será definido quando uma nova sessão iniciar
+        activeSession = null; // Isso será criado quando uma nova sessão iniciar
         backgroundIndicator.style.display = "none";
 
         remainingTime = currentTime;
@@ -1139,6 +1407,17 @@
             card.className =
               "history-card p-4 rounded-lg bg-gray-50 dark:bg-gray-700";
 
+            // Determine a display type: prefer recordedType (set on finalize).
+            // If missing, map free-study -> study and free-pause -> pause so
+            // we always have a valid category for labels and colors.
+            const displayType =
+              session.recordedType ||
+              (session.type === "free-study"
+                ? "study"
+                : session.type === "free-pause"
+                ? "pause"
+                : session.type);
+
             const modeColor = {
               study: "bg-blue-100 text-blue-800 dark:bg-blue-900/30",
               questions: "bg-purple-100 text-purple-800 dark:bg-purple-900/30",
@@ -1146,7 +1425,7 @@
                 "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30",
               "long-break": "bg-green-100 text-green-800 dark:bg-green-900/30",
               pause: "bg-gray-100 text-gray-800 dark:bg-gray-600/30",
-            }[session.type];
+            }[displayType];
 
             const modeLabel = {
               study: "Estudo",
@@ -1154,7 +1433,7 @@
               "short-break": "Pausa Curta",
               "long-break": "Pausa Longa",
               pause: "Pausa",
-            }[session.type];
+            }[displayType];
 
             card.innerHTML = `
                     <div class="flex justify-between items-start">
@@ -1162,6 +1441,11 @@
                             <p class="font-medium text-black dark:text-white">${
                               session.subject
                             }</p>
+                            ${
+                              session.topic
+                                ? `<p class="text-sm text-gray-500">Assunto: ${session.topic}</p>`
+                                : ""
+                            }
                             <p class="text-sm text-gray-500">${session.date}</p>
                         </div>
                         <span class="px-2 py-1 text-xs rounded-full ${modeColor}">${modeLabel}</span>
@@ -1196,13 +1480,12 @@
         let breakSeconds = 0;
 
         filteredHistory.forEach((session) => {
-          if (session.type === "study") {
+          const t = session.recordedType || session.type;
+          if (t === "study") {
             studySeconds += session.time || 0;
-          } else if (session.type === "questions") {
+          } else if (t === "questions") {
             questionsSeconds += session.time || 0;
-          } else if (
-            ["short-break", "long-break", "pause"].includes(session.type)
-          ) {
+          } else if (["short-break", "long-break", "pause"].includes(t)) {
             breakSeconds += session.time || 0;
           }
         });
@@ -1256,25 +1539,39 @@
         const headers = [
           "Modo",
           "Disciplina",
+          "Assunto",
           "Data",
           "Início",
           "Fim",
           "Duração",
         ];
-        const rows = filteredHistory.map((session) => [
-          {
+        const rows = filteredHistory.map((session) => {
+          const t =
+            session.recordedType ||
+            (session.type === "free-study"
+              ? "study"
+              : session.type === "free-pause"
+              ? "pause"
+              : session.type);
+
+          const modeLabel = {
             study: "Estudo",
             questions: "Questões",
             "short-break": "Pausa Curta",
             "long-break": "Pausa Longa",
             pause: "Pausa",
-          }[session.type],
-          session.subject,
-          session.date,
-          session.timeStarted,
-          session.timeEnded || "",
-          formatTimeForExport(session.time),
-        ]);
+          }[t];
+
+          return [
+            modeLabel,
+            session.subject,
+            session.topic || "",
+            session.date,
+            session.timeStarted,
+            session.timeEnded || "",
+            formatTimeForExport(session.time),
+          ];
+        });
 
         let csvContent = "data:text/csv;charset=utf-8,";
         csvContent += headers.join(";") + "\r\n";
@@ -1349,23 +1646,125 @@
         selectedBtn.classList.remove("border");
 
         // Atualiza estado
-        currentMode = mode;
-        currentModeName = name;
-        currentTime = time * 60;
-        remainingTime = currentTime;
+        // Special handling for unified free mode: keep currentMode='free'
+        // and rely on the select (#free-mode-select) to choose study/questions/pause
+        if (mode === "free") {
+          currentMode = "free";
+          currentModeName = "Cronômetro Livre";
+          currentTime = 0;
+          remainingTime = 0;
+          timerModeLabel.textContent = `${currentModeName}`;
+        } else {
+          currentMode = mode;
+          currentModeName = name;
+          currentTime = time * 60;
+          remainingTime = currentTime;
+          timerModeLabel.textContent = `${name} (${time} min)`;
+        }
 
-        // Atualiza display
-        timerModeLabel.textContent = `${name} (${time} min)`;
         updateDisplay();
 
         // Atualiza input personalizado
         customTimeInput.value = time;
 
         // Atualiza o worker
-        timerWorker.postMessage({
-          type: "SET_TIME",
-          newTime: currentTime,
+        if (timerWorker) {
+          timerWorker.postMessage({
+            type: "SET_TIME",
+            newTime: currentTime,
+          });
+        }
+
+        // Ocultar controles personalizados quando for modo livre
+        const isFree = mode === "free";
+        const customWrapper = document.getElementById(
+          "custom-controls-wrapper"
+        );
+        if (customWrapper) customWrapper.style.display = isFree ? "none" : "";
+
+        saveState();
+      }
+
+      // Finaliza o cronômetro livre (count-up) imediatamente
+      function finalizeFreeTimer() {
+        if (!isFreeMode) return;
+        // stop counter
+        if (freeInterval) {
+          clearInterval(freeInterval);
+          freeInterval = null;
+        }
+        // Mark session end and persist
+        const endTime = new Date();
+        const sessionDuration = freeElapsed;
+
+        if (activeSession) {
+          activeSession.timeEnded = endTime.toLocaleTimeString("pt-BR", {
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+          activeSession.duration = formatTime(sessionDuration);
+          activeSession.time = sessionDuration;
+
+          let recordedType = activeSession.type;
+          if (activeSession.type === "free-study") recordedType = "study";
+          if (activeSession.type === "free-pause") recordedType = "pause";
+          if (activeSession.type === "free-questions")
+            recordedType = "questions";
+          activeSession.recordedType = recordedType;
+
+          sessionHistory.push(activeSession);
+
+          if (recordedType === "study") totalStudySeconds += sessionDuration;
+          if (recordedType === "questions")
+            totalQuestionsSeconds += sessionDuration;
+          if (recordedType === "pause") totalBreakSeconds += sessionDuration;
+
+          applyDateFilter();
+          updateTotals();
+          saveState();
+        }
+
+        // Mostra modal de conclusão SEM som para cronômetro livre
+        const modeName = currentModeName || "Cronômetro Livre";
+        showCompletionModal(modeName, false); // false = não tocar som
+
+        // Reset flow: zerar display e estado do free timer
+        isRunning = false;
+        isPaused = false;
+        isFreeMode = false;
+        freeElapsed = 0;
+        startBtn.style.display = "inline-block";
+        pauseBtn.style.display = "none";
+        finalizeBtn.style.display = "none";
+        timerModeLabel.textContent = "Selecione um modo";
+        activeSession = null;
+        backgroundIndicator.style.display = "none";
+
+        // Habilita os botões de modo
+        toggleModeButtons(false);
+
+        // Oculta o select do modo livre e limpa a seleção
+        toggleFreeSelect(false);
+        const freeSelect = document.getElementById("free-mode-select");
+        if (freeSelect) {
+          freeSelect.value = "";
+          freeSelect.classList.remove("ring-2", "ring-red-500");
+        }
+
+        // Remove a seleção visual de todos os botões
+        modeButtons.forEach((btn) => {
+          btn.classList.remove("selected-mode");
+          btn.classList.add("border");
         });
+
+        // Reseta o modo atual
+        currentMode = "";
+        currentModeName = "";
+        currentTime = 0;
+        remainingTime = 0;
+
+        // atualizar display para 00:00
+        timerDisplay.textContent = "00:00";
 
         saveState();
       }
@@ -1427,6 +1826,7 @@
           pauseTimer();
         }
       });
+      finalizeBtn.addEventListener("click", finalizeFreeTimer);
       resetBtn.addEventListener("click", resetTimer);
       setBtn.addEventListener("click", setCustomTime);
       toggleSoundBtn.addEventListener("click", toggleSound);
@@ -1479,9 +1879,35 @@
           const mode = btn.dataset.mode;
           const time = parseInt(btn.dataset.time);
           const name = btn.textContent.split("(")[0].trim();
+
+          // Mostra o select apenas se for modo livre
+          toggleFreeSelect(mode === "free");
+
           selectMode(mode, time, name);
         });
       });
+
+      // Salva o estado quando os campos de Disciplina e Assunto mudarem
+      if (subjectInput) {
+        subjectInput.addEventListener("input", saveState);
+        subjectInput.addEventListener("blur", saveState);
+      }
+      if (topicInput) {
+        topicInput.addEventListener("input", saveState);
+        topicInput.addEventListener("blur", saveState);
+      }
+
+      // If there's a unified free-mode button, focus the select when clicked
+      const freeBtn = document.getElementById("free-mode-btn");
+      const freeSelect = document.getElementById("free-mode-select");
+      if (freeBtn && freeSelect) {
+        freeBtn.addEventListener("click", () => {
+          // If no choice selected, focus the select so it's obvious it's required
+          if (!freeSelect.value) {
+            freeSelect.focus();
+          }
+        });
+      }
 
       // Verifica o tema salvo
       if (
@@ -1495,6 +1921,27 @@
       // Inicializa o worker e carrega estado salvo
       initWorker();
       loadSavedState();
+
+      // Desbloqueia o áudio na primeira interação do usuário (resolve problemas de autoplay)
+      let audioUnlocked = false;
+      const unlockAudio = () => {
+        if (!audioUnlocked) {
+          notificationAudio
+            .play()
+            .then(() => {
+              notificationAudio.pause();
+              notificationAudio.currentTime = 0;
+            })
+            .catch(() => {
+              // Ignora erros de autoplay
+            });
+          audioUnlocked = true;
+          document.removeEventListener("click", unlockAudio);
+          document.removeEventListener("touchstart", unlockAudio);
+        }
+      };
+      document.addEventListener("click", unlockAudio);
+      document.addEventListener("touchstart", unlockAudio);
 
       // Notificação quando a página ganha foco
       window.addEventListener("focus", () => {

@@ -65,8 +65,10 @@ class HistoryModule {
         if (sessionDateOnly > endDateOnly) return false;
       }
 
-      // Filtro por modo
-      if (selectedMode !== "all" && session.type !== selectedMode) return false;
+      // Filtro por modo (considera recordedType quando presente)
+      const sessionTypeForFilter = session.recordedType || session.type;
+      if (selectedMode !== "all" && sessionTypeForFilter !== selectedMode)
+        return false;
 
       return true;
     });
@@ -87,14 +89,22 @@ class HistoryModule {
         const card = document.createElement("div");
         card.className =
           "history-card p-4 rounded-lg bg-gray-50 dark:bg-gray-700";
-
+        const displayType =
+          session.recordedType ||
+          (session.type === "free-study"
+            ? "study"
+            : session.type === "free-pause"
+            ? "pause"
+            : session.type === "free-questions"
+            ? "questions"
+            : session.type);
         const modeColor = {
           study: "bg-blue-100 text-blue-800 dark:bg-blue-900/30",
           questions: "bg-purple-100 text-purple-800 dark:bg-purple-900/30",
           "short-break": "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30",
           "long-break": "bg-green-100 text-green-800 dark:bg-green-900/30",
           pause: "bg-gray-100 text-gray-800 dark:bg-gray-600/30",
-        }[session.type];
+        }[displayType];
 
         const modeLabel = {
           study: "Estudo",
@@ -102,7 +112,7 @@ class HistoryModule {
           "short-break": "Pausa Curta",
           "long-break": "Pausa Longa",
           pause: "Pausa",
-        }[session.type];
+        }[displayType];
 
         card.innerHTML = `
                 <div class="flex justify-between items-start">
@@ -110,6 +120,11 @@ class HistoryModule {
                         <p class="font-medium text-black dark:text-white">${
                           session.subject
                         }</p>
+                        ${
+                          session.topic
+                            ? `<p class="text-sm text-gray-500">Assunto: ${session.topic}</p>`
+                            : ""
+                        }
                         <p class="text-sm text-gray-500">${session.date}</p>
                     </div>
                     <span class="px-2 py-1 text-xs rounded-full ${modeColor}">${modeLabel}</span>
@@ -144,13 +159,21 @@ class HistoryModule {
     let breakSeconds = 0;
 
     this.filteredHistory.forEach((session) => {
-      if (session.type === "study") {
+      const t =
+        session.recordedType ||
+        (session.type === "free-study"
+          ? "study"
+          : session.type === "free-pause"
+          ? "pause"
+          : session.type === "free-questions"
+          ? "questions"
+          : session.type);
+
+      if (t === "study") {
         studySeconds += session.time || 0;
-      } else if (session.type === "questions") {
+      } else if (t === "questions") {
         questionsSeconds += session.time || 0;
-      } else if (
-        ["short-break", "long-break", "pause"].includes(session.type)
-      ) {
+      } else if (["short-break", "long-break", "pause"].includes(t)) {
         breakSeconds += session.time || 0;
       }
     });
@@ -181,21 +204,44 @@ class HistoryModule {
       return;
     }
 
-    const headers = ["Modo", "Disciplina", "Data", "Início", "Fim", "Duração"];
-    const rows = this.filteredHistory.map((session) => [
-      {
+    const headers = [
+      "Modo",
+      "Disciplina",
+      "Assunto",
+      "Data",
+      "Início",
+      "Fim",
+      "Duração",
+    ];
+    const rows = this.filteredHistory.map((session) => {
+      const t =
+        session.recordedType ||
+        (session.type === "free-study"
+          ? "study"
+          : session.type === "free-pause"
+          ? "pause"
+          : session.type === "free-questions"
+          ? "questions"
+          : session.type);
+
+      const modeLabel = {
         study: "Estudo",
         questions: "Questões",
         "short-break": "Pausa Curta",
         "long-break": "Pausa Longa",
         pause: "Pausa",
-      }[session.type],
-      session.subject,
-      session.date,
-      session.timeStarted,
-      session.timeEnded || "",
-      this.formatTimeForExport(session.time),
-    ]);
+      }[t];
+
+      return [
+        modeLabel,
+        session.subject,
+        session.topic || "",
+        session.date,
+        session.timeStarted,
+        session.timeEnded || "",
+        this.formatTimeForExport(session.time),
+      ];
+    });
 
     let csvContent = "data:text/csv;charset=utf-8,";
     csvContent += headers.join(";") + "\r\n";
