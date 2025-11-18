@@ -2,7 +2,7 @@
 class TimerModule {
   constructor() {
     this.timerWorker = null;
-    this.notificationAudio = new Audio("timer-beep.mp3");
+    this.notificationAudio = new Audio("startup-sound-variation.mp3");
     this.initWorker();
   }
 
